@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ayat al-Kursi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Pinyon+Script&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#040404;
+  --ivory:rgba(240,230,212,.78);
+  --gold-1:#fff1c6; --gold-2:#e8c06a; --gold-3:#b8862e; --gold-4:#f6dc94;
+  --gold-line:rgba(226,190,110,.55);
+  --f-ar:'Amiri Quran','Amiri','Noto Naskh Arabic',serif;
+  --f-en:'Cormorant Garamond',Georgia,serif;
+  /* layout: full-bleed WebGL film; typography block floats beneath the gold strip */
+}
+html,body{margin:0;height:100%;background:var(--ink);overflow:hidden;color-scheme:dark}
+body{-webkit-tap-highlight-color:transparent}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 85%,rgba(0,0,0,.82) 100%)}
+#grain{position:fixed;inset:-50%;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation:grain 1s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,3%)}100%{transform:translate(0,0)}}
+body.frozen #grain{animation:none}
+#streak{position:fixed;left:0;right:0;height:2px;margin-top:-1px;pointer-events:none;opacity:0;mix-blend-mode:screen;
+  background:linear-gradient(90deg,rgba(255,200,120,0) 0%,rgba(255,214,150,.35) 22%,rgba(255,246,225,1) 50%,rgba(255,214,150,.35) 78%,rgba(255,200,120,0) 100%);
+  box-shadow:0 0 18px 4px rgba(255,200,120,.45),0 0 60px 10px rgba(255,180,90,.18)}
+#fade{position:fixed;inset:0;background:#000;pointer-events:none}
+
+#type{position:fixed;left:50%;transform:translateX(-50%);width:min(88vw,980px);text-align:center;pointer-events:none}
+#type .scrim{position:absolute;inset:-14% -12% -10%;z-index:-1;background:radial-gradient(60% 55% at 50% 45%,rgba(3,3,3,.82),rgba(3,3,3,.55) 55%,rgba(3,3,3,0) 100%);opacity:0;transition:opacity 2.4s ease}
+#type.on .scrim{opacity:1}
+#label{display:block;margin:0 0 clamp(10px,1.6vh,18px);font:500 clamp(9px,1vw,11px)/1 var(--f-en);letter-spacing:.42em;text-transform:uppercase;color:var(--gold-line);
+  opacity:0;transition:opacity 1.8s ease .2s}
+#type.on #label{opacity:1}
+#ar{margin:0;direction:rtl;font-family:var(--f-ar);font-weight:400;
+  font-size:clamp(16px,2.05vw,30px);line-height:2.05;letter-spacing:0;text-wrap:balance;
+  background:linear-gradient(100deg,var(--gold-3) 0%,var(--gold-2) 22%,var(--gold-1) 38%,var(--gold-2) 52%,var(--gold-4) 70%,var(--gold-3) 100%);
+  background-size:220% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 1px 14px rgba(0,0,0,.65));
+  -webkit-mask-image:linear-gradient(to left,#000 0%,#000 40%,transparent 60%);mask-image:linear-gradient(to left,#000 0%,#000 40%,transparent 60%);
+  -webkit-mask-size:260% 100%;mask-size:260% 100%;-webkit-mask-position:0 0;mask-position:0 0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  transition:-webkit-mask-position 3.2s cubic-bezier(.45,.05,.2,1),mask-position 3.2s cubic-bezier(.45,.05,.2,1)}
+#type.on #ar{-webkit-mask-position:100% 0;mask-position:100% 0;animation:sheen 9s ease-in-out 1.2s infinite alternate}
+@keyframes sheen{from{background-position:100% 0}to{background-position:0 0}}
+#rule{display:block;width:clamp(60px,9vw,120px);height:1px;margin:clamp(12px,2vh,22px) auto;background:linear-gradient(90deg,transparent,var(--gold-line),transparent);
+  transform:scaleX(0);transition:transform 1.6s cubic-bezier(.3,0,.2,1)}
+#type.en #rule{transform:scaleX(1)}
+#en{margin:0 auto;max-width:68ch;font:italic 400 clamp(12px,1.06vw,15px)/1.6 var(--f-en);letter-spacing:.012em;color:var(--ivory);text-wrap:pretty;
+  opacity:0;transform:translateY(6px);transition:opacity 2.6s ease .3s,transform 2.6s ease .3s}
+#type.en #en{opacity:1;transform:none}
+body.frozen #type *, body.frozen #type{transition:none!important;animation:none!important}
+#type{visibility:hidden}#type.on{visibility:visible}
+
+#replay{position:fixed;right:max(18px,calc(env(safe-area-inset-right) + 12px));bottom:max(16px,calc(env(safe-area-inset-bottom) + 10px));transform:translateY(8px);
+  display:inline-flex;align-items:center;gap:10px;padding:9px 18px 9px 15px;border-radius:999px;border:1px solid rgba(226,190,110,.3);
+  background:rgba(6,6,6,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--gold-2);
+  font:500 12px/1 var(--f-en);letter-spacing:.3em;text-transform:uppercase;cursor:pointer;opacity:0;pointer-events:none;transition:opacity 1s ease,transform 1s ease}
+#replay.show{opacity:1;pointer-events:auto;transform:none}
+#replay:hover{background:rgba(226,190,110,.1)}
+#replay:focus-visible{outline:1px solid var(--gold-2);outline-offset:3px}
+#replay svg{width:13px;height:13px}
+#sig{position:fixed;left:max(22px,calc(env(safe-area-inset-left) + 14px));bottom:max(14px,calc(env(safe-area-inset-bottom) + 8px));margin:0;font:400 clamp(17px,1.7vw,24px)/1 'Pinyon Script',cursive;letter-spacing:.01em;
+  background:linear-gradient(100deg,#b8862e,#f3d48a 45%,#c99a42);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;transition:opacity 2.4s ease;pointer-events:none}
+#sig.on{opacity:.85}
+#gate{position:fixed;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35);transition:opacity 1.2s ease;z-index:5}
+#gate.off{opacity:0;pointer-events:none}
+#gate[hidden]{display:none}
+#begin{display:inline-flex;flex-direction:column;align-items:center;gap:12px;padding:18px 34px;border:1px solid rgba(226,190,110,.35);border-radius:999px;background:rgba(6,6,6,.55);
+  color:var(--gold-2);font:500 13px/1 var(--f-en);letter-spacing:.42em;text-transform:uppercase;cursor:pointer;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .4s ease,border-color .4s ease}
+#begin small{font:italic 400 12px/1 var(--f-en);letter-spacing:.08em;text-transform:none;color:rgba(240,230,212,.55)}
+#begin:hover{background:rgba(226,190,110,.08);border-color:rgba(226,190,110,.6)}
+#begin:focus-visible,#sound:focus-visible{outline:1px solid var(--gold-2);outline-offset:4px}
+#sound{position:fixed;top:max(14px,calc(env(safe-area-inset-top) + 8px));right:max(14px,calc(env(safe-area-inset-right) + 8px));width:38px;height:38px;border-radius:50%;
+  border:1px solid rgba(226,190,110,.25);background:rgba(6,6,6,.4);color:var(--gold-2);display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity 1s ease;z-index:4}
+#sound.show{opacity:.8;pointer-events:auto}
+#sound svg{width:16px;height:16px}
+#sound .off{display:none}#sound.muted .on{display:none}#sound.muted .off{display:block}
+#loader{position:fixed;left:50%;top:50%;width:120px;height:1px;margin-left:-60px;background:rgba(226,190,110,.18);overflow:hidden;transition:opacity .8s ease}
+#loader::after{content:'';position:absolute;inset:0;width:40%;background:linear-gradient(90deg,transparent,var(--gold-2),transparent);animation:load 1.4s ease-in-out infinite}
+@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+#loader.off{opacity:0}
+@media (max-aspect-ratio:4/5){ #ar{font-size:clamp(16px,4.5vw,23px);line-height:1.85} #en{font-size:clamp(11.5px,3.1vw,14px);line-height:1.55} #rule{margin:10px auto} #label{margin-bottom:8px} }
+</style>
+</head>
+<body>
+<canvas id="gl" role="img" aria-label="A marble hand wears an engraved silver bracelet. The bracelet spirals up around the hand, rises above the raised index finger, straightens into a band, turns gold, and its Arabic engraving of Ayat al-Kursi flashes into light."></canvas>
+<div id="vignette"></div>
+<div id="grain"></div>
+<div id="streak"></div>
+<section id="type" aria-live="polite">
+  <div class="scrim"></div>
+  <span id="label">Ayat al-Kursi &middot; Al-Baqarah 2:255</span>
+  <p id="ar" lang="ar">ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُ ۚ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِ ۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَ ۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَ ۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَا ۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ</p>
+  <span id="rule"></span>
+  <p id="en" lang="en"></p>
+</section>
+<p id="sig" lang="en">Abdul Qader Qarlik</p>
+<div id="fade"></div>
+<div id="loader" aria-hidden="true"></div>
+<div id="gate" hidden><button id="begin" type="button">Begin<small>with sound</small></button></div>
+<button id="sound" type="button" aria-label="Mute music" aria-pressed="false">
+  <svg class="on" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M11 5.5a3.5 3.5 0 0 1 0 5"/><path d="M12.8 3.6a6 6 0 0 1 0 8.8"/></svg>
+  <svg class="off" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z"/><path d="M11 6l4 4M15 6l-4 4"/></svg>
+</button>
+<audio id="music" src="Hope.mp3" preload="auto"></audio>
+<button id="replay" type="button" aria-label="Replay the film">
+  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.07"/><path d="M2.3 1.8v3.4h3.4"/></svg>
+  Replay
+</button>
+<script>
+/* Coming from qarlik.com's bracelet button (?play): skip the Begin gate and start the film right away. */
+if (new URLSearchParams(location.search).has("play")) {
+  const g = document.getElementById("gate");
+  new MutationObserver((m, o) => { if (!g.hidden) { o.disconnect(); document.getElementById("begin").click(); } })
+    .observe(g, { attributes: true, attributeFilter: ["hidden"] });
+}
+</script>
+<script src="bundle.js"></script>
+</body>
+</html>

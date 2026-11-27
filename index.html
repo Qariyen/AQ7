@@ -80,6 +80,17 @@ main{position:relative;z-index:2}
 .cue{display:flex;align-items:center;gap:10px;color:var(--dim);text-decoration:none}
 .cue i{width:1px;height:34px;background:linear-gradient(var(--gold),transparent);display:block;animation:drip 2.2s ease-in-out infinite}
 @keyframes drip{0%,100%{transform:scaleY(.3);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}}
+/* ---------- bracelet (under the manifesto) ---------- */
+.brc{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:34rem;max-width:100%;margin:48px 0 0 auto;text-decoration:none;color:var(--dim);-webkit-tap-highlight-color:transparent;cursor:pointer}
+.brc canvas{display:block;width:280px;height:180px;transition:transform .6s cubic-bezier(.2,.8,.2,1),filter .6s ease;filter:drop-shadow(0 8px 22px rgba(200,215,240,.08))}
+.brc:hover canvas,.brc:focus-visible canvas{transform:scale(1.05);filter:drop-shadow(0 8px 30px rgba(200,215,240,.22))}
+.brc-t{display:flex;margin-left:96px;align-items:center;gap:10px;font-size:.66rem;letter-spacing:.24em;color:rgba(238,240,247,.7);transition:color .3s ease}
+.brc-t::before,.brc-t::after{content:"";width:18px;height:1px;background:currentColor;opacity:.5}
+.brc:hover .brc-t,.brc:focus-visible .brc-t,.brc.go .brc-t{color:var(--gold)}
+.brc.go canvas{transform:scale(1.18);filter:drop-shadow(0 0 36px rgba(225,235,255,.6))}
+#brcfade{position:fixed;inset:0;z-index:60;background:#040404;opacity:0;pointer-events:none;transition:opacity .55s ease}
+#brcfade.on{opacity:1}
+@media (max-width:600px){.brc{margin:40px auto 0;align-items:center}.brc-t{margin-left:0}.brc canvas{width:250px;height:160px}}
 .reveal{transition:opacity .9s ease,transform .9s cubic-bezier(.2,.8,.2,1)}
 .pre .reveal{opacity:0;transform:translateY(14px)}
 .pre .slogan .side::after{--strike:0}
@@ -170,6 +181,10 @@ footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:
     <span class="mline" aria-hidden="true"><span class="w">Learn </span><span class="more">more.</span></span>
     <span class="mline" aria-hidden="true"><span class="w">Explore </span><span class="more">more.</span></span>
     <p>I'm Ariyen, also known as AQ7. I turn random ideas into adventures: nights alone on islands, 24 hours in the forest, flying a plane, building rockets that don't behave. Then I film it so you can come along.</p>
+    <a class="brc" id="brc" href="bracelet/?play" aria-label="Open the bracelet film, Ayat al-Kursi">
+      <canvas id="brccv" width="560" height="360" role="img" aria-label="A silver cuff bracelet slowly spinning"></canvas>
+      <span class="brc-t mono">Click me</span>
+    </a>
   </section>
 
 
@@ -415,5 +430,111 @@ document.querySelectorAll(".links a").forEach(a => {
   a.addEventListener("pointermove", e => { if (reduce) return; const r = arr.getBoundingClientRect(); const dx = e.clientX-(r.left+r.width/2), dy = e.clientY-(r.top+r.height/2); arr.style.translate = `${dx*.15}px ${dy*.25}px`; });
   a.addEventListener("pointerleave", () => arr.style.translate = "0 0");
 });
+
+</script>
+<script type="module">
+/* ---------- bracelet: 3D silver cuff (three.js, loaded when scrolled near); click spins it up and opens the film ---------- */
+const link = document.getElementById("brc"), cv = document.getElementById("brccv");
+const rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const st = { speed: .35, target: .35, visible: false, start: null };
+const BASE = .35, HOVER = .9, FAST = 16;
+
+link.addEventListener("pointerenter", () => { if (!link.classList.contains("go")) st.target = HOVER; });
+link.addEventListener("pointerleave", () => { if (!link.classList.contains("go")) st.target = BASE; });
+const fade = document.createElement("div"); fade.id = "brcfade"; document.body.appendChild(fade);
+link.addEventListener("click", e => {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  if (link.classList.contains("go")) return;
+  const go = () => { location.href = link.href; };
+  if (rm || !st.start) return go();
+  link.classList.add("go"); st.target = FAST; st.start();
+  setTimeout(() => fade.classList.add("on"), 650);
+  setTimeout(go, 1200);
+});
+addEventListener("pageshow", e => { if (e.persisted) { link.classList.remove("go"); fade.classList.remove("on"); st.target = st.speed = BASE; } });
+
+let loaded = false;
+new IntersectionObserver(es => {
+  st.visible = es[0].isIntersecting;
+  if (st.visible && !loaded) { loaded = true; boot().catch(err => console.warn("bracelet:", err)); }
+  else if (st.visible && st.start) st.start();
+}, { rootMargin: "300px" }).observe(cv);
+
+async function boot() {
+  let THREE;
+  try { THREE = await import("https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"); }
+  catch { THREE = await import("https://unpkg.com/three@0.170.0/build/three.module.min.js"); }
+
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: "low-power" });
+  renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+  const scene = new THREE.Scene();
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  // studio environment: dark room with a few softboxes -> crisp silver highlights and deep reflections
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), new THREE.MeshBasicMaterial({ color: 0x444954, side: THREE.BackSide })));
+  const box = (w, h, x, y, z, c, i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m);
+  };
+  box(14, 7, 0, 8, 1, 0xffffff, 2.4);      // overhead softbox
+  box(16, 3, 0, 0, -9, 0x8a909c, 1.0);     // horizon band
+  box(16, 16, 0, -7, 0, 0x5a606b, 1.0);    // floor bounce
+  box(1.2, 9, -8, 1, 2, 0xf2f6ff, 4.5);    // left strip light
+  box(1.2, 9, 8, 1, -1, 0xffffff, 3.2);    // right strip light
+  box(6, 1.6, 0, -1.5, 8, 0xdfe6f5, 1.4);  // low front fill
+  box(5, 2, 3, 2, -8, 0xffb547, 1.1);      // faint warm kicker (site gold)
+  scene.environment = pmrem.fromScene(env, .02).texture;
+
+  const camera = new THREE.PerspectiveCamera(26, 1, .1, 50);
+  camera.position.set(0, 1.35, 4.6); camera.lookAt(0, -.05, 0);
+
+  // the cuff: a torus with a tall elliptical cross-section and a gap, rounded terminals at each end
+  const R = 1, TUBE = .048, TALL = 4.2, GAP = .58, ARC = Math.PI * 2 - GAP;
+  const silver = new THREE.MeshPhysicalMaterial({ color: 0xf0f2f5, metalness: 1, roughness: .17, clearcoat: .5, clearcoatRoughness: .08 });
+  const cuff = new THREE.Group();
+  const band = new THREE.Mesh(new THREE.TorusGeometry(R, TUBE, 40, 240, ARC), silver);
+  band.scale.z = TALL; band.rotation.z = GAP / 2;
+  cuff.add(band);
+  for (const a of [GAP / 2, GAP / 2 + ARC]) {
+    const end = new THREE.Mesh(new THREE.SphereGeometry(TUBE * 1.25, 32, 24), silver);
+    end.scale.z = TALL * .9; end.position.set(R * Math.cos(a), R * Math.sin(a), 0);
+    cuff.add(end);
+  }
+  cuff.rotation.x = -Math.PI / 2;                    // lay the ring flat; band height becomes vertical
+  const spin = new THREE.Group(); spin.add(cuff);
+  const tilt = new THREE.Group(); tilt.add(spin); tilt.rotation.z = .1; tilt.rotation.x = .08;
+  scene.add(tilt);
+
+  // soft contact shadow under it
+  const sc = document.createElement("canvas"); sc.width = sc.height = 128;
+  const g = sc.getContext("2d"), rg = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  rg.addColorStop(0, "rgba(0,0,0,.55)"); rg.addColorStop(.6, "rgba(0,0,0,.18)"); rg.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = rg; g.fillRect(0, 0, 128, 128);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 2.9), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = -.42; scene.add(shadow);
+
+  function size() {
+    const w = cv.clientWidth || 280, h = cv.clientHeight || 180;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+  size(); addEventListener("resize", size);
+
+  let angle = 2.2, last = 0, running = false, t0 = performance.now();
+  const frame = t => {
+    const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
+    st.speed += (st.target - st.speed) * Math.min(1, dt * 3);
+    angle += st.speed * dt; spin.rotation.y = angle;
+    tilt.position.y = Math.sin((t - t0) / 1400) * .03;
+    renderer.render(scene, camera);
+    if (!rm && (st.visible || link.classList.contains("go"))) requestAnimationFrame(frame); else running = false;
+  };
+  st.start = () => { if (!running) { running = true; last = 0; requestAnimationFrame(frame); } };
+  if (rm) renderer.render(scene, camera); else st.start();
+}
 </script>
 </body></html>

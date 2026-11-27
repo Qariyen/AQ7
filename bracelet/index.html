@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ayat al-Kursi</title>
+<link rel="preload" href="hand.json" as="fetch" crossorigin="anonymous">
+<link rel="preload" href="normal.webp" as="image" crossorigin="anonymous">
+<link rel="preload" href="albedo.webp" as="image" crossorigin="anonymous">
+<link rel="preload" href="orm.webp" as="image" crossorigin="anonymous">
+<link rel="preload" href="ground.webp" as="image" crossorigin="anonymous">
+<link rel="preload" href="bundle.js" as="script">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Pinyon+Script&display=swap" rel="stylesheet">
@@ -57,13 +63,14 @@ body.frozen #type *, body.frozen #type{transition:none!important;animation:none!
 #type{visibility:hidden}#type.on{visibility:visible}
 
 #replay{position:fixed;right:max(18px,calc(env(safe-area-inset-right) + 12px));bottom:max(16px,calc(env(safe-area-inset-bottom) + 10px));transform:translateY(8px);
-  display:inline-flex;align-items:center;gap:10px;padding:9px 18px 9px 15px;border-radius:999px;border:1px solid rgba(226,190,110,.3);
+  display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid rgba(226,190,110,.3);
   background:rgba(6,6,6,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:var(--gold-2);
   font:500 12px/1 var(--f-en);letter-spacing:.3em;text-transform:uppercase;cursor:pointer;opacity:0;pointer-events:none;transition:opacity 1s ease,transform 1s ease}
 #replay.show{opacity:1;pointer-events:auto;transform:none}
 #replay:hover{background:rgba(226,190,110,.1)}
 #replay:focus-visible{outline:1px solid var(--gold-2);outline-offset:3px}
-#replay svg{width:13px;height:13px}
+#replay svg{width:15px;height:15px}
+#sound.noaudio{display:none!important}
 #sig{position:fixed;left:max(22px,calc(env(safe-area-inset-left) + 14px));bottom:max(14px,calc(env(safe-area-inset-bottom) + 8px));margin:0;font:400 clamp(17px,1.7vw,24px)/1 'Pinyon Script',cursive;letter-spacing:.01em;
   background:linear-gradient(100deg,#b8862e,#f3d48a 45%,#c99a42);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;transition:opacity 2.4s ease;pointer-events:none}
 #sig.on{opacity:.85}
@@ -110,13 +117,18 @@ body.frozen #type *, body.frozen #type{transition:none!important;animation:none!
 <audio id="music" src="Hope.mp3" preload="auto"></audio>
 <button id="replay" type="button" aria-label="Replay the film">
   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.07"/><path d="M2.3 1.8v3.4h3.4"/></svg>
-  Replay
 </button>
 <script>
-/* Coming from qarlik.com's bracelet button (?play): skip the Begin gate and start the film right away. */
+/* No music file -> hide the sound button. */
+(() => {
+  const music = document.getElementById("music"), snd = document.getElementById("sound");
+  const none = () => snd.classList.add("noaudio");
+  if (music.error) none(); else music.addEventListener("error", none);
+})();
+/* Coming from qarlik.com's bracelet button (?play): skip the Begin gate, start the film right away, music off until the sound button is pressed. */
 if (new URLSearchParams(location.search).has("play")) {
   const g = document.getElementById("gate");
-  new MutationObserver((m, o) => { if (!g.hidden) { o.disconnect(); document.getElementById("begin").click(); } })
+  new MutationObserver((m, o) => { if (!g.hidden) { o.disconnect(); document.getElementById("begin").click(); document.getElementById("sound").click(); } })
     .observe(g, { attributes: true, attributeFilter: ["hidden"] });
 }
 </script>

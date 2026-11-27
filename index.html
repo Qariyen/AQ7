@@ -457,9 +457,17 @@ addEventListener("pageshow", e => { if (e.persisted) { link.classList.remove("go
 let loaded = false;
 new IntersectionObserver(es => {
   st.visible = es[0].isIntersecting;
-  if (st.visible && !loaded) { loaded = true; boot().catch(err => console.warn("bracelet:", err)); }
+  if (st.visible && !loaded) { loaded = true; boot().catch(err => console.warn("bracelet:", err)); prefetchFilm(); }
   else if (st.visible && st.start) st.start();
 }, { rootMargin: "300px" }).observe(cv);
+
+// warm the cache with the film's files while the bracelet is on screen, so the click opens fast
+function prefetchFilm() {
+  const go = () => ["bundle.js", "hand.json", "normal.webp", "orm.webp", "albedo.webp", "ground.webp", "index.html"].forEach(f => {
+    const l = document.createElement("link"); l.rel = "prefetch"; l.href = "bracelet/" + f; document.head.appendChild(l);
+  });
+  ("requestIdleCallback" in window) ? requestIdleCallback(go, { timeout: 2500 }) : setTimeout(go, 1200);
+}
 
 async function boot() {
   let THREE;
